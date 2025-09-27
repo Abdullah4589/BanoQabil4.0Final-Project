@@ -1,0 +1,128 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Quiz</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f4f6f8; }
+    .container { max-width:900px; margin:40px auto; background:#fff; padding:24px; border-radius:8px; }
+    h1 { color:#0f172a; }
+    .question-block { padding:12px; margin:10px 0; border-radius:8px; background:#fbfdff; border:1px solid #eef2f7; }
+    label { display:block; margin:6px 0; cursor:pointer; }
+    .btn { background:#2563eb; color:#fff; padding:10px 16px; border-radius:8px; border:none; cursor:pointer; font-weight:600; margin-top:12px; }
+    .result { margin-top:18px; padding:12px; background:#f8fafc; border-radius:8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧠 Quick Quiz — 10 Questions</h1>
+    <div id="quiz-area">Loading…</div>
+    <div style="margin-top:18px;">
+      <button id="startBtn" class="btn">Start Quiz</button>
+      <button id="submitBtn" class="btn" style="display:none;">Submit Answers</button>
+      <button id="restartBtn" class="btn" style="display:none;background:#ff9800;">Restart Quiz</button>
+    </div>
+    <div id="result-area" class="result" style="display:none;"></div>
+  </div>
+
+  <script>
+    let questions = [];
+
+    async function loadQuestions() {
+      document.getElementById('quiz-area').innerHTML = "Loading questions…";
+      try {
+        const res = await fetch("/questions?count=10");
+        if (!res.ok) throw new Error("Failed to load questions: " + res.status);
+        questions = await res.json();
+      } catch (err) {
+        document.getElementById('quiz-area').innerHTML = "<p style='color:red'>Error loading questions. Check server console.</p>";
+        console.error(err);
+        return;
+      }
+
+      if (!questions || questions.length === 0) {
+        document.getElementById('quiz-area').innerHTML = "<p>No questions available.</p>";
+        return;
+      }
+
+      const area = document.getElementById('quiz-area');
+      area.innerHTML = "";
+      questions.forEach((q, idx) => {
+        const block = document.createElement("div");
+        block.className = "question-block";
+        block.dataset.qid = q.id;
+        block.innerHTML = `<h3>${idx+1}. ${q.question}</h3>`;
+        q.options.forEach(opt => {
+          const id = `q${q.id}_${Math.random().toString(36).slice(2,8)}`;
+          block.innerHTML += `<label><input type="radio" name="q${q.id}" value="${escapeHtml(opt)}"> ${escapeHtml(opt)}</label>`;
+        });
+        area.appendChild(block);
+      });
+
+      document.getElementById('startBtn').style.display = 'none';
+      document.getElementById('submitBtn').style.display = 'inline-block';
+      document.getElementById('restartBtn').style.display = 'none';
+      document.getElementById('result-area').style.display = 'none';
+    }
+
+    function escapeHtml(s) { return s ? s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;") : ""; }
+
+    document.getElementById('startBtn').addEventListener('click', loadQuestions);
+
+    document.getElementById('submitBtn').addEventListener('click', async () => {
+      const answers = questions.map(q => {
+        const sel = document.querySelector(`input[name='q${q.id}']:checked`);
+        return { question_id: q.id, answer: sel ? sel.value : "" };
+      });
+
+      let res;
+      try {
+        res = await fetch("/results/submit", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(answers)
+        });
+      } catch (err) {
+        alert("Network error when submitting answers.");
+        console.error(err);
+        return;
+      }
+
+      if (!res.ok) {
+        const txt = await res.text();
+        alert("Server error: " + txt);
+        console.error("Server error:", txt);
+        return;
+      }
+
+      const data = await res.json();
+      // show result
+      const area = document.getElementById('result-area');
+      area.style.display = 'block';
+      area.innerHTML = `<h2>Result</h2>
+        <p><strong>Score:</strong> ${data.correct_answers} / ${data.total_questions}</p>
+        <p><strong>Wrong:</strong> ${data.wrong_answers}</p>
+        <p><strong>Percentage:</strong> ${data.percentage}%</p>`;
+
+      // highlight questions and append detail
+      data.details.forEach(d => {
+        const block = document.querySelector(`.question-block[data-qid='${d.question_id}']`);
+        if (!block) return;
+        const status = document.createElement("div");
+        status.textContent = d.is_correct ? "Correct ✅" : `Wrong ❌ — Correct: ${d.correct_answer}`;
+        status.style.marginTop = "8px";
+        block.appendChild(status);
+      });
+
+      document.getElementById('submitBtn').style.display = 'none';
+      document.getElementById('restartBtn').style.display = 'inline-block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      // reload new questions from server
+      loadQuestions();
+    });
+  </script>
+</body>
+</html>
