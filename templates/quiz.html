@@ -1,61 +1,11 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Play Quiz</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <script>
-        async function startQuiz() {
-            const response = await fetch("/quiz/random");
-            const questions = await response.json();
-
-            const container = document.getElementById("quiz-container");
-            container.innerHTML = "";
-
-            let answers = [];
-
-            questions.forEach((q, index) => {
-                const block = document.createElement("div");
-                block.classList.add("question-block");
-                block.innerHTML = `
-                    <h3>Q${index + 1}: ${q.question_text}</h3>
-                    <label><input type="radio" name="q${q.id}" value="A"> ${q.option_a}</label><br>
-                    <label><input type="radio" name="q${q.id}" value="B"> ${q.option_b}</label><br>
-                    <label><input type="radio" name="q${q.id}" value="C"> ${q.option_c}</label><br>
-                    <label><input type="radio" name="q${q.id}" value="D"> ${q.option_d}</label>
-                `;
-                container.appendChild(block);
-            });
-
-            const submitBtn = document.createElement("button");
-            submitBtn.textContent = "Submit Answers";
-            submitBtn.classList.add("btn");
-            submitBtn.onclick = async () => {
-                questions.forEach(q => {
-                    const selected = document.querySelector(`input[name=q${q.id}]:checked`);
-                    if (selected ) {
-                        answers.push({ question_id: q.id, answer: selected.value });
-                    }
-                });
-
-                const res = await fetch("/results/submit?user_id=1", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(answers)
-                });
-                const data = await res.json();
-                alert("🎉 Your score: " + data.score + "/" + questions.length);
-            };
-            container.appendChild(submitBtn);
-        }
-
-        window.onload = startQuiz;
-    </script>
+  <meta charset="utf-8" />
+  <meta http-equiv="refresh" content="0; url=/" />
+  <title>Redirecting to QuizQuest…</title>
 </head>
 <body>
-    <div class="container">
-        <h1>🧠 Play Quiz</h1>
-        <div id="quiz-container"></div>
-    </div>
+  <p>Loading <a href="/">QuizQuest Adventure</a>…</p>
 </body>
 </html>
