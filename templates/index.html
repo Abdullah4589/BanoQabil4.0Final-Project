@@ -1,128 +1,554 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Quiz</title>
-  <style>
-    body { font-family: Arial, sans-serif; background:#f4f6f8; }
-    .container { max-width:900px; margin:40px auto; background:#fff; padding:24px; border-radius:8px; }
-    h1 { color:#0f172a; }
-    .question-block { padding:12px; margin:10px 0; border-radius:8px; background:#fbfdff; border:1px solid #eef2f7; }
-    label { display:block; margin:6px 0; cursor:pointer; }
-    .btn { background:#2563eb; color:#fff; padding:10px 16px; border-radius:8px; border:none; cursor:pointer; font-weight:600; margin-top:12px; }
-    .result { margin-top:18px; padding:12px; background:#f8fafc; border-radius:8px; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuizQuest — Fun Trivia Adventure for Kids &amp; Teens (Ages 5–16)</title>
+  <meta
+    name="description"
+    content="Interactive educational quiz adventure designed for kids and teens ages 5 to 16, featuring age-matched music tunes, Read-Aloud voice helper, power-ups, badges, and custom quiz creation."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/style.css" />
 </head>
-<body>
-  <div class="container">
-    <h1>🧠 Quick Quiz — 10 Questions</h1>
-    <div id="quiz-area">Loading…</div>
-    <div style="margin-top:18px;">
-      <button id="startBtn" class="btn">Start Quiz</button>
-      <button id="submitBtn" class="btn" style="display:none;">Submit Answers</button>
-      <button id="restartBtn" class="btn" style="display:none;background:#ff9800;">Restart Quiz</button>
+<body data-age="9-12">
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Sticky Top Navigation & Music Jukebox -->
+  <header class="top-header">
+    <div class="header-inner">
+      <button type="button" class="brand-btn" id="brand-home-btn" aria-label="QuizQuest Home">
+        <span class="brand-logo-mark" aria-hidden="true">⭐</span>
+        <span>
+          <span class="brand-title">QuizQuest</span>
+          <span class="brand-sub">Adventure Trivia • Ages 5–16</span>
+        </span>
+      </button>
+
+      <nav class="nav-tabs" aria-label="Primary Navigation">
+        <button type="button" class="nav-tab active" id="nav-home-btn" data-view="home">🏠 Play</button>
+        <button type="button" class="nav-tab" id="nav-leaderboard-btn" data-view="leaderboard">🏆 Hall of Fame</button>
+        <button type="button" class="nav-tab" id="nav-badges-btn" data-view="badges">🏅 Badges</button>
+        <button type="button" class="nav-tab" id="nav-workshop-btn" data-view="workshop">🛠️ Make a Quiz</button>
+      </nav>
+
+      <div class="header-right">
+        <!-- Always-On Kid Music Jukebox + One-Tap Off Toggle -->
+        <div class="jukebox-wrap" id="jukebox-wrap">
+          <div style="display:inline-flex; align-items:center; gap:6px;">
+            <button
+              type="button"
+              class="music-pill playing"
+              id="music-toggle-pill"
+              title="Choose song or adjust music volume"
+            >
+              <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+              <span id="music-pill-label">Starlight Quest</span>
+              <span aria-hidden="true">▾</span>
+            </button>
+            <button
+              type="button"
+              class="music-pill"
+              id="music-quick-mute"
+              title="Turn background song On or Off"
+              aria-label="Toggle background music on or off"
+            >
+              🔊/🔇
+            </button>
+          </div>
+
+          <div class="jukebox-popover" id="jukebox-popover" hidden>
+            <div class="jukebox-row">
+              <strong style="font-family:var(--font-display); font-size:1rem;">🎵 Music Jukebox</strong>
+              <button type="button" class="mode-pill" id="jukebox-sfx-btn" style="padding:5px 10px; font-size:0.78rem;">
+                🔔 SFX: ON
+              </button>
+            </div>
+
+            <div id="jukebox-tracks" style="margin-bottom:12px;"></div>
+
+            <label class="field-label" for="jukebox-volume" style="font-size:0.8rem;">
+              🎚️ Tune Volume
+            </label>
+            <input
+              type="range"
+              id="jukebox-volume"
+              min="5"
+              max="100"
+              value="42"
+              style="width:100%; accent-color:var(--coral); margin-bottom:12px;"
+            />
+
+            <button type="button" class="tactile-btn btn-ghost" id="jukebox-mute-btn" style="width:100%; padding:9px 14px; font-size:0.92rem;">
+              🔇 Turn Music Off
+            </button>
+          </div>
+        </div>
+
+        <!-- Explorer Profile Button -->
+        <button type="button" class="profile-chip" id="open-profile-btn" title="Customize Avatar &amp; Explorer Profile">
+          <span class="chip-avatar" id="chip-avatar">🦊</span>
+          <span class="chip-meta">
+            <span class="chip-name" id="chip-name">FoxExplorer</span>
+            <span class="chip-sub" id="chip-sub">Lv.1 • 🪙 60</span>
+          </span>
+        </button>
+      </div>
     </div>
-    <div id="result-area" class="result" style="display:none;"></div>
+  </header>
+
+  <!-- Main Content Shell -->
+  <main class="app-shell">
+    <!-- ==================== 1. HOME / QUEST SETUP ==================== -->
+    <section class="view-section" id="view-home">
+      <div class="hero-banner">
+        <div class="mascot-frame">
+          <img
+            src="/static/mascot.jpg"
+            alt="Foxy Spark, the friendly explorer fox holding a golden star wand"
+            class="mascot-img"
+          />
+        </div>
+
+        <div class="hero-copy">
+          <h1 id="hero-greeting">Hi, FoxExplorer! 🦊</h1>
+          <p id="hero-subtitle">
+            Pick your quest world, build combo streaks, and unlock shiny badges!
+          </p>
+          <div class="xp-strip">
+            <span class="stat-pill" id="hero-rank-pill">Curious Sprout 🌱 (Lv.1)</span>
+            <div class="xp-bar-outer" title="Level XP Progress">
+              <div class="xp-bar-fill" id="hero-xp-fill" style="width:0%"></div>
+            </div>
+            <span style="font-size:0.8rem; font-weight:800; color:var(--ink-muted);" id="hero-xp-text">0 / 200 XP</span>
+            <span class="stat-pill" id="hero-coins-pill">🪙 60 Coins</span>
+            <span class="stat-pill" id="hero-streak-pill">🔥 Best Streak: 0</span>
+          </div>
+        </div>
+
+        <div class="daily-card-cta">
+          <div>
+            <h3>📅 Daily Brain Teaser</h3>
+            <p>5 fresh daily mysteries for your age squad!</p>
+          </div>
+          <button type="button" class="tactile-btn btn-amber" id="start-daily-btn" style="width:100%; padding:10px 14px; font-size:0.95rem;">
+            Play Today's 5 ▶
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 1: Age Group Selector -->
+      <div class="setup-section">
+        <div class="section-heading">
+          <h2>1. Choose Your Age Squad</h2>
+          <span>Questions, speed &amp; music automatically match your age!</span>
+        </div>
+        <div class="age-grid" role="group" aria-label="Select Age Group">
+          <button type="button" class="age-card" id="age-btn-5-8" data-age="5-8" aria-pressed="false">
+            <span class="age-emoji">🌱</span>
+            <div>
+              <div class="age-title">Sprouts • Ages 5–8</div>
+              <div class="age-desc">Big friendly buttons, Read-Aloud voice &amp; no timer rush!</div>
+            </div>
+          </button>
+
+          <button type="button" class="age-card selected" id="age-btn-9-12" data-age="9-12" aria-pressed="true">
+            <span class="age-emoji">🚀</span>
+            <div>
+              <div class="age-title">Explorers • Ages 9–12</div>
+              <div class="age-desc">Fun quests, streak multipliers, power-ups &amp; cool facts!</div>
+            </div>
+          </button>
+
+          <button type="button" class="age-card" id="age-btn-13-16" data-age="13-16" aria-pressed="false">
+            <span class="age-emoji">⚡</span>
+            <div>
+              <div class="age-title">Champions • Ages 13–16</div>
+              <div class="age-desc">Brainy trivia, speed challenges &amp; extra XP multiplier!</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: Game Mode & Options -->
+      <div class="setup-section">
+        <div class="section-heading">
+          <h2>2. Pick Your Game Style &amp; Options</h2>
+          <span>Try Classic, 60-Second Blitz, 3-Heart Survival, or Zen Practice</span>
+        </div>
+        <div class="mode-toolbar">
+          <div class="mode-pills" role="group" aria-label="Select Game Mode">
+            <button type="button" class="mode-pill selected" id="mode-classic-btn" data-mode="classic">🎯 Classic Quest</button>
+            <button type="button" class="mode-pill" id="mode-blitz-btn" data-mode="blitz">⚡ 60s Blitz</button>
+            <button type="button" class="mode-pill" id="mode-survival-btn" data-mode="survival">🛡️ 3-Heart Survival</button>
+            <button type="button" class="mode-pill" id="mode-zen-btn" data-mode="zen">🧘 Zen (No Timer)</button>
+          </div>
+
+          <div class="quiz-prefs">
+            <label class="pref-group" id="pref-count-wrap" for="pref-count">
+              Questions:
+              <select id="pref-count" class="pref-select">
+                <option value="5">5 Quick</option>
+                <option value="10" selected>10 Standard</option>
+                <option value="15">15 Epic</option>
+              </select>
+            </label>
+
+            <label class="toggle-check" for="pref-autoread" title="Automatically read every question out loud!">
+              <input type="checkbox" id="pref-autoread" />
+              <span>🔊 Auto Read-Aloud</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Topic Worlds -->
+      <div class="setup-section">
+        <div class="section-heading">
+          <h2>3. Tap a World to Launch!</h2>
+          <span>Use keyboard keys 1–4 (or A–D) or click to play</span>
+        </div>
+        <div class="category-grid" id="category-grid">
+          <!-- Populated dynamically from /api/categories -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. ACTIVE QUIZ STAGE ==================== -->
+    <section class="view-section" id="view-play" hidden>
+      <div class="quiz-stage-wrap">
+        <div class="quiz-hud">
+          <button type="button" class="tactile-btn btn-ghost" id="quit-quiz-btn" style="padding:7px 14px; font-size:0.9rem;">
+            ← Exit Quest
+          </button>
+
+          <div class="hud-metrics">
+            <span class="hud-badge" id="hud-progress-label">Question 1 / 10</span>
+            <span class="hud-badge" id="hud-timer">⏱️ 25s</span>
+            <span class="hud-badge" id="hud-streak">🔥 0</span>
+            <span class="hud-badge" id="hud-score">⭐ 0</span>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="quiz-progress-fill" style="width:0%"></div>
+        </div>
+
+        <div class="question-stage-card">
+          <div class="q-card-header">
+            <span class="q-topic-chip" id="q-topic-chip">🌟 Trivia</span>
+            <button type="button" class="speak-btn" id="speak-question-btn">
+              🔊 Read to Me
+            </button>
+          </div>
+
+          <h2 class="question-title" id="q-text">Loading question…</h2>
+
+          <div class="hint-callout" id="q-hint-box" hidden></div>
+
+          <div class="options-grid" id="q-options-grid"></div>
+        </div>
+
+        <!-- Power-Up Lifelines -->
+        <div class="powerup-dock" aria-label="Quiz Power-Ups">
+          <button type="button" class="powerup-btn" id="pu-fifty" title="Remove 2 wrong choices">
+            ✂️ 50/50
+          </button>
+          <button type="button" class="powerup-btn" id="pu-hint" title="Ask Foxy Spark for a clue">
+            💡 Foxy's Clue
+          </button>
+          <button type="button" class="powerup-btn" id="pu-freeze" title="Pause the timer for this question">
+            ❄️ Freeze Time
+          </button>
+          <button type="button" class="powerup-btn" id="pu-skip" title="Skip question without losing your streak">
+            ⏭️ Safe Skip
+          </button>
+        </div>
+
+        <!-- Instant Answer Reveal & Fun Fact -->
+        <div class="feedback-card is-correct" id="q-feedback-card" hidden>
+          <div class="feedback-body">
+            <div class="feedback-headline" id="fb-headline">Awesome job! 🎉</div>
+            <p class="feedback-fact" id="fb-fact"></p>
+          </div>
+          <button type="button" class="tactile-btn btn-teal" id="next-question-btn">
+            Next Question →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. CELEBRATION RESULTS ==================== -->
+    <section class="view-section" id="view-results" hidden>
+      <div class="results-card">
+        <div class="stars-row" id="res-stars">⭐⭐⭐</div>
+        <h2 style="font-size:2rem; margin-bottom:6px;" id="res-headline">Legendary Superstar! 👑</h2>
+        <p style="font-weight:700; color:var(--ink-muted); margin:0;" id="res-sub"></p>
+
+        <div class="results-score-grid">
+          <div class="score-tile">
+            <div class="score-tile-val" id="res-val-score">10/10</div>
+            <div class="score-tile-lbl">Correct</div>
+          </div>
+          <div class="score-tile">
+            <div class="score-tile-val" id="res-val-pct">100%</div>
+            <div class="score-tile-lbl">Accuracy</div>
+          </div>
+          <div class="score-tile">
+            <div class="score-tile-val" id="res-val-xp">+250</div>
+            <div class="score-tile-lbl">XP Earned</div>
+          </div>
+          <div class="score-tile">
+            <div class="score-tile-val" id="res-val-coins">+65 🪙</div>
+            <div class="score-tile-lbl">Coins Won</div>
+          </div>
+        </div>
+
+        <div class="unlocked-badges-box" id="res-new-badges" hidden></div>
+
+        <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+          <button type="button" class="tactile-btn btn-coral" id="res-play-again-btn">🔄 Play Again</button>
+          <button type="button" class="tactile-btn btn-teal" id="res-home-btn">🗺️ Choose New World</button>
+          <button type="button" class="tactile-btn btn-sky" id="res-leaderboard-btn">🏆 View Hall of Fame</button>
+        </div>
+
+        <h3 style="text-align:left; margin-top:28px; font-size:1.25rem;">📖 Review Your Answers &amp; Fun Facts</h3>
+        <div class="review-list" id="res-review-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. HALL OF FAME LEADERBOARD ==================== -->
+    <section class="view-section" id="view-leaderboard" hidden>
+      <div class="panel-card">
+        <h2 style="font-size:1.75rem;">🏆 Hall of Fame Champions</h2>
+        <p style="color:var(--ink-muted); font-weight:700; margin:4px 0 0;">
+          Filter by Age Squad or Game Mode to see top explorers!
+        </p>
+
+        <div class="filter-bar">
+          <label class="pref-group" for="lb-age-filter">
+            Age Squad:
+            <select id="lb-age-filter" class="pref-select">
+              <option value="all">All Ages (5–16)</option>
+              <option value="5-8">🌱 Sprouts (5–8)</option>
+              <option value="9-12">🚀 Explorers (9–12)</option>
+              <option value="13-16">⚡ Champions (13–16)</option>
+            </select>
+          </label>
+
+          <label class="pref-group" for="lb-mode-filter">
+            Mode:
+            <select id="lb-mode-filter" class="pref-select">
+              <option value="all">All Modes</option>
+              <option value="classic">🎯 Classic Quest</option>
+              <option value="blitz">⚡ 60s Blitz</option>
+              <option value="survival">🛡️ Survival</option>
+              <option value="daily">📅 Daily Teaser</option>
+            </select>
+          </label>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="leader-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Explorer</th>
+                <th>Squad</th>
+                <th>Score</th>
+                <th>XP &amp; Streak</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. BADGES CABINET ==================== -->
+    <section class="view-section" id="view-badges" hidden>
+      <div class="panel-card">
+        <h2 style="font-size:1.75rem;">🏅 Explorer Sticker &amp; Badge Cabinet</h2>
+        <p style="color:var(--ink-muted); font-weight:700; margin:4px 0 0;">
+          Complete special challenges across modes to collect all 9 shiny badges!
+        </p>
+        <div class="badge-showcase-grid" id="badges-cabinet-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. QUESTION WORKSHOP ==================== -->
+    <section class="view-section" id="view-workshop" hidden>
+      <div class="panel-card" style="max-width:760px; margin:0 auto;">
+        <h2 style="font-size:1.75rem;">🛠️ Build Your Own Quiz Question!</h2>
+        <p style="color:var(--ink-muted); font-weight:700; margin:4px 0 0;">
+          Stump your friends, classmates, or siblings! Publishing a question earns <strong>+50 XP</strong>, <strong>+25 Coins</strong>, and the <strong>Quiz Architect</strong> badge!
+        </p>
+
+        <form class="workshop-form" id="workshop-form">
+          <div>
+            <label class="field-label" for="ws-question">Your Question</label>
+            <input
+              type="text"
+              id="ws-question"
+              class="text-input"
+              required
+              minlength="5"
+              maxlength="280"
+              placeholder="e.g., Which sea animal sleeps while holding paws so it doesn't drift away?"
+            />
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label class="field-label" for="ws-opt-a">Option A</label>
+              <input type="text" id="ws-opt-a" class="text-input" required maxlength="100" placeholder="e.g., Sea Otter" />
+            </div>
+            <div>
+              <label class="field-label" for="ws-opt-b">Option B</label>
+              <input type="text" id="ws-opt-b" class="text-input" required maxlength="100" placeholder="e.g., Walrus" />
+            </div>
+            <div>
+              <label class="field-label" for="ws-opt-c">Option C</label>
+              <input type="text" id="ws-opt-c" class="text-input" required maxlength="100" placeholder="e.g., Clownfish" />
+            </div>
+            <div>
+              <label class="field-label" for="ws-opt-d">Option D</label>
+              <input type="text" id="ws-opt-d" class="text-input" required maxlength="100" placeholder="e.g., Sea Turtle" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label class="field-label" for="ws-correct">Which Option is Correct?</label>
+              <select id="ws-correct" class="text-input">
+                <option value="A">Option A</option>
+                <option value="B">Option B</option>
+                <option value="C">Option C</option>
+                <option value="D">Option D</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="field-label" for="ws-category">Topic World</label>
+              <select id="ws-category" class="text-input">
+                <option value="animals">🐾 Animals &amp; Nature</option>
+                <option value="space">🚀 Space &amp; Stars</option>
+                <option value="science">🔬 Science Lab</option>
+                <option value="math">🧮 Math &amp; Logic</option>
+                <option value="world">🌍 World Explorer</option>
+                <option value="coding">💻 Tech &amp; Coding</option>
+                <option value="stories">🎨 Stories &amp; Arts</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label class="field-label" for="ws-age">Best Age Squad</label>
+              <select id="ws-age" class="text-input">
+                <option value="5-8">🌱 Sprouts (Ages 5–8)</option>
+                <option value="9-12" selected>🚀 Explorers (Ages 9–12)</option>
+                <option value="13-16">⚡ Champions (Ages 13–16)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="field-label" for="ws-hint">Helpful Clue (for 💡 Power-Up)</label>
+              <input
+                type="text"
+                id="ws-hint"
+                class="text-input"
+                maxlength="160"
+                placeholder="e.g., They also carry favorite rocks in pockets!"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="ws-fact">Fun "Did You Know?" Fact (Optional)</label>
+            <input
+              type="text"
+              id="ws-fact"
+              class="text-input"
+              maxlength="220"
+              placeholder="e.g., Sea otters have the thickest fur of any animal in the world!"
+            />
+          </div>
+
+          <div>
+            <button type="submit" class="tactile-btn btn-coral" id="ws-submit-btn">
+              🚀 Publish My Question (+50 XP)
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Explorer Profile & Avatar Customizer Modal -->
+  <div class="modal-backdrop" id="profile-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 id="profile-modal-title" style="font-size:1.45rem;">🎨 Your Explorer Pass</h2>
+        <button type="button" class="mode-pill" id="close-profile-btn">✕</button>
+      </div>
+
+      <form id="profile-form">
+        <label class="field-label">Pick Your Avatar</label>
+        <div class="avatar-picker-grid" id="modal-avatar-grid"></div>
+
+        <div style="margin-bottom:14px;">
+          <label class="field-label" for="modal-username">Explorer Nickname</label>
+          <input
+            type="text"
+            id="modal-username"
+            class="text-input"
+            required
+            minlength="2"
+            maxlength="20"
+            placeholder="e.g., StarFox99"
+          />
+        </div>
+
+        <div class="form-row-2" style="margin-bottom:14px;">
+          <div>
+            <label class="field-label" for="modal-age">Age Squad</label>
+            <select id="modal-age" class="text-input">
+              <option value="5-8">🌱 Ages 5–8</option>
+              <option value="9-12">🚀 Ages 9–12</option>
+              <option value="13-16">⚡ Ages 13–16</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="field-label" for="modal-pin">Secret PIN (Optional)</label>
+            <input
+              type="password"
+              id="modal-pin"
+              class="text-input"
+              maxlength="24"
+              placeholder="Save progress!"
+            />
+          </div>
+        </div>
+
+        <p id="modal-error" style="color:var(--rose); font-weight:800; font-size:0.86rem; margin:0 0 10px;"></p>
+
+        <button type="submit" class="tactile-btn btn-teal" id="save-profile-btn" style="width:100%;">
+          ✅ Save Explorer Pass
+        </button>
+      </form>
+    </div>
   </div>
 
-  <script>
-    let questions = [];
+  <div class="toast-banner" id="toast-banner" hidden></div>
 
-    async function loadQuestions() {
-      document.getElementById('quiz-area').innerHTML = "Loading questions…";
-      try {
-        const res = await fetch("/questions?count=10");
-        if (!res.ok) throw new Error("Failed to load questions: " + res.status);
-        questions = await res.json();
-      } catch (err) {
-        document.getElementById('quiz-area').innerHTML = "<p style='color:red'>Error loading questions. Check server console.</p>";
-        console.error(err);
-        return;
-      }
-
-      if (!questions || questions.length === 0) {
-        document.getElementById('quiz-area').innerHTML = "<p>No questions available.</p>";
-        return;
-      }
-
-      const area = document.getElementById('quiz-area');
-      area.innerHTML = "";
-      questions.forEach((q, idx) => {
-        const block = document.createElement("div");
-        block.className = "question-block";
-        block.dataset.qid = q.id;
-        block.innerHTML = `<h3>${idx+1}. ${q.question}</h3>`;
-        q.options.forEach(opt => {
-          const id = `q${q.id}_${Math.random().toString(36).slice(2,8)}`;
-          block.innerHTML += `<label><input type="radio" name="q${q.id}" value="${escapeHtml(opt)}"> ${escapeHtml(opt)}</label>`;
-        });
-        area.appendChild(block);
-      });
-
-      document.getElementById('startBtn').style.display = 'none';
-      document.getElementById('submitBtn').style.display = 'inline-block';
-      document.getElementById('restartBtn').style.display = 'none';
-      document.getElementById('result-area').style.display = 'none';
-    }
-
-    function escapeHtml(s) { return s ? s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;") : ""; }
-
-    document.getElementById('startBtn').addEventListener('click', loadQuestions);
-
-    document.getElementById('submitBtn').addEventListener('click', async () => {
-      const answers = questions.map(q => {
-        const sel = document.querySelector(`input[name='q${q.id}']:checked`);
-        return { question_id: q.id, answer: sel ? sel.value : "" };
-      });
-
-      let res;
-      try {
-        res = await fetch("/results/submit", {
-          method: "POST",
-          headers: {"Content-Type": "application/json"},
-          body: JSON.stringify(answers)
-        });
-      } catch (err) {
-        alert("Network error when submitting answers.");
-        console.error(err);
-        return;
-      }
-
-      if (!res.ok) {
-        const txt = await res.text();
-        alert("Server error: " + txt);
-        console.error("Server error:", txt);
-        return;
-      }
-
-      const data = await res.json();
-      // show result
-      const area = document.getElementById('result-area');
-      area.style.display = 'block';
-      area.innerHTML = `<h2>Result</h2>
-        <p><strong>Score:</strong> ${data.correct_answers} / ${data.total_questions}</p>
-        <p><strong>Wrong:</strong> ${data.wrong_answers}</p>
-        <p><strong>Percentage:</strong> ${data.percentage}%</p>`;
-
-      // highlight questions and append detail
-      data.details.forEach(d => {
-        const block = document.querySelector(`.question-block[data-qid='${d.question_id}']`);
-        if (!block) return;
-        const status = document.createElement("div");
-        status.textContent = d.is_correct ? "Correct ✅" : `Wrong ❌ — Correct: ${d.correct_answer}`;
-        status.style.marginTop = "8px";
-        block.appendChild(status);
-      });
-
-      document.getElementById('submitBtn').style.display = 'none';
-      document.getElementById('restartBtn').style.display = 'inline-block';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-
-    document.getElementById('restartBtn').addEventListener('click', () => {
-      // reload new questions from server
-      loadQuestions();
-    });
-  </script>
+  <script src="/static/audio.js"></script>
+  <script src="/static/app.js"></script>
 </body>
 </html>
